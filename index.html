@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>QQ飞车赛道抽取</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #f5f7fa;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  color: #333;
+  min-height: 100vh;
+  padding-bottom: 20px;
+}
+.header {
+  padding: 40px 30px 30px;
+  text-align: center;
+}
+.title {
+  font-size: 28px;
+  font-weight: 800;
+  color: #1a1a2e;
+  letter-spacing: 2px;
+}
+.subtitle {
+  font-size: 16px;
+  color: #666;
+  margin-top: 8px;
+}
+.section {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  margin: 12px 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.section-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin-bottom: 16px;
+  padding-left: 12px;
+  border-left: 4px solid #4a90e2;
+}
+.roll-section {
+  padding: 30px 20px;
+  text-align: center;
+}
+.btn {
+  display: inline-block;
+  width: 100%;
+  text-align: center;
+  padding: 18px;
+  border-radius: 12px;
+  font-size: 20px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  letter-spacing: 4px;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #4a90e2, #5fa5f5);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(74,144,226,0.3);
+}
+.btn-primary:active {
+  transform: scale(0.97);
+}
+.result-card {
+  text-align: center;
+  animation: fadeIn 0.4s ease;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.result-image {
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.result-info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.result-name {
+  font-size: 26px;
+  font-weight: 800;
+  color: #1a1a2e;
+}
+.result-stars {
+  font-size: 14px;
+  color: #4a90e2;
+  font-weight: 700;
+  background: rgba(74,144,226,0.1);
+  padding: 4px 12px;
+  border-radius: 8px;
+}
+.result-desc {
+  font-size: 15px;
+  color: #666;
+  margin-top: 12px;
+  line-height: 1.6;
+  padding: 0 8px;
+}
+.manager-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.action-tag {
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: #f0f4f8;
+  font-size: 14px;
+  color: #555;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+}
+.action-tag:hover {
+  background: #e0e8f0;
+}
+.track-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.track-item {
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.track-item:hover {
+  transform: scale(0.98);
+}
+.track-item.disabled {
+  opacity: 0.3;
+  border-color: #ff4d4f;
+}
+.track-img {
+  width: 100%;
+  height: 70px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.track-name {
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #333;
+}
+.track-stars {
+  font-size: 11px;
+  color: #4a90e2;
+  margin-top: 2px;
+  font-weight: 500;
+}
+.hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="title">QQ飞车赛道抽取</div>
+  <div class="subtitle"><span id="availableCount">0</span> / <span id="totalCount">0</span> 条可选</div>
+</div>
+
+<div class="section roll-section">
+  <button class="btn btn-primary" onclick="startRoll()">随机抽取</button>
+</div>
+
+<div class="section hidden" id="resultSection">
+  <div class="section-title">抽取结果</div>
+  <div class="result-card">
+    <img class="result-image" id="resultImage" src="" alt="">
+    <div class="result-info">
+      <div class="result-name" id="resultName"></div>
+      <div class="result-stars" id="resultStars"></div>
+    </div>
+    <div class="result-desc" id="resultDesc"></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">赛道管理</div>
+  <div class="manager-actions">
+    <button class="action-tag" onclick="enableAll()">全恢复</button>
+    <button class="action-tag" onclick="disableAll()">全排除</button>
+    <button class="action-tag" onclick="disableByStar(1)">1星</button>
+    <button class="action-tag" onclick="disableByStar(2)">2星</button>
+    <button class="action-tag" onclick="disableByStar(3)">3星</button>
+    <button class="action-tag" onclick="disableByStar(4)">4星</button>
+    <button class="action-tag" onclick="disableByStar(5)">5星</button>
+    <button class="action-tag" onclick="disableByStar(6)">6星</button>
+    <button class="action-tag" onclick="disableByStar(7)">7星</button>
+  </div>
+  <div class="track-grid" id="trackGrid"></div>
+</div>
+
+<script>
+const trackData = [
+  {"name":"中国城","star":"1","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20250721/17530904105538.png","id":"18","description":"青峰为砚，碧水为墨，飞驰的轨迹如在天地间挥毫。竹浪翻涌，送来千年的平仄；纸鸢凌空，丈量古今的苍穹。"},
+  {"name":"老街管道","star":"1","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171225/shouye-07_7597797.jpg","id":"29","description":"老街小巷的旧时光，用漂移的碎片缓缓集藏，穿越在管道的深巷，和旭日的阳光一起飞翔。"},
+  {"name":"冰川滑雪场","star":"2","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/21-1_7466695.jpg","id":"0","description":"在冰天雪地里极速漂移，在海豚冰雕下飞驰穿梭，冰川滑雪场的冲刺为你带来清爽！"},
+  {"name":"马达加斯加","star":"2","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/22-1_74905.jpg","id":"1","description":"在广阔的草原和动物们尽情奔驰，火山隧道的穿越感受心跳加速，马达加斯加的午后让你享受异域的热情。"},
+  {"name":"法老金字塔","star":"2","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171225/shouye-02_7658507.jpg","id":"9","description":"和神圣的狮身人面像对视，在错综复杂的密道内激情驰骋，飞跃俯瞰这座宏伟的奇迹，新的异域探险就此开启。"},
+  {"name":"情迷爱琴海","star":"2","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171225/shouye-03_7646679.jpg","id":"11","description":"用漂移的轨迹描绘海岸线的蜿蜒，引擎的喧嚣涟漪起海洋的浪漫，投入海天相约的拥抱，在爱琴海追寻爱恋。"},
+  {"name":"玫瑰之恋","star":"2","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20210519/16214210559499.jpg","id":"13","description":"穿梭在浪漫的婚礼教堂，飞越在阳光下玫瑰花的芬芳，在红地毯上疾驰，玫瑰之恋中邂逅纯真的爱情。"},
+  {"name":"山雪游龙","star":"2","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20220117/16424108317728.jpg","id":"142","description":"群山绵延，大雪满山，于寂静的山雪盛景中，履行一场冰雪之约。国家雪橇雪车中心宛若静卧之龙。"},
+  {"name":"鹊桥仙境","star":"2","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20240526/17167370833575.png","id":"102","description":"良辰佳节，月皎星稀。紫藤树下的约期，随着花开悄然来到。鹊影迁思，石桥赴会。"},
+  {"name":"飞驰新疆","star":"2","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20240923/17271049344592.png","id":"172","description":"新疆画卷舒展，赛道如诗行蜿蜒。胡杨舞动金叶，戈壁辽阔接天，草原绿波荡漾，雪山巍峨入云。"},
+  {"name":"霆城新港","star":"2","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20241127/17326368655562.png","id":"182","description":"雷诺使用最新的技术在极短时间内在新11城内建造起来的城区，使用了大量模组化构建建筑。"},
+  {"name":"丛林派对","star":"2","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20250523/17479675172091.png","id":"183","description":"穿过缠绕着荧光藤蔓的奇异树林，便踏入动物们的秘密乐园。金色沙滩旁，动物们伴着彩色烟雾在舞台热舞。"},
+  {"name":"序列中枢","star":"2","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20251118/17634584979428.png","id":"189","description":"从解构表象到触达真理内核，从碎片智慧到维度跨越，每一段赛程都是对终极答案的叩问。"},
+  {"name":"11城","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/31-1_6418689.jpg","id":"2","description":"漂移在十一城的拐角，挑战极限的速度；蓝天下的城市风光，感受紧张的心跳。"},
+  {"name":"月光之城","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/32-1_6490952.jpg","id":"3","description":"穿梭在月光下的黑夜，与青铜武士的擦肩而过，从面前飞过的蝙蝠，幽森的城堡等待着你的前来冒险。"},
+  {"name":"香波岛","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/33-1_6543543.jpg","id":"4","description":"在低洼暗礁中漂移，在奇幻小镇里冲刺，在粗壮树干下穿梭，在梅里号上探险。"},
+  {"name":"沉睡森林","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/34-1_6584229.jpg","id":"6","description":"张牙舞爪的枯枝挑战你的心跳，穿过诡异的森林，疾驰在幽暗的灯光下，映入眼帘的城堡等待着你的冒险！"},
+  {"name":"雪地大冒险","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/35-1_6643148.jpg","id":"10","description":"疾驰在白雪皑皑的蜿蜒路面，随着漂移而扬起的雪花轻抚着车手的脸，极速刺激的雪地，等你来冒险。"},
+  {"name":"我们恋爱吧","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/36-1_6734610.jpg","id":"12","description":"爱心弯道让你在漂移中体会爱情味道，穿过爱的光环，让你在疾驰中不忘爱情甜蜜，爱之起源地，我们恋爱吧!"},
+  {"name":"时之沙","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/37-1_6800187.jpg","id":"15","description":"从悬崖上一跃而下，体验极速的快感，穿过断壁残垣，越过时间的风沙，残破的纱幔在疾驰的风中凌乱飘扬。"},
+  {"name":"情迷法兰西","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/38-1_6837191.jpg","id":"30","description":"穿越午后的阳光，飞越过林荫大道，在埃菲尔铁塔下一起追逐，在浪漫之都相约梦想。"},
+  {"name":"小猪部落","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/39-1_6880844.jpg","id":"38","description":"征服茂密丛林，挑战无尽海域，跳跃在乱石的迷阵之间，和勇萌的小猪一起在部落里极速狂飙。"},
+  {"name":"广寒仙境","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/310-1_6945177.jpg","id":"42","description":"眺望皎洁的月光，赴约在广寒宫的桥廊，在漫天飘落的花瓣下疾驰，广寒仙境等你归来。"},
+  {"name":"反向11城","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/311-1_7040898.jpg","id":"45","description":"镜像中的十一城，一样的城市风景，不一样的极速体验，在发卡弯下连续漂移，在长桥上冲过终点。"},
+  {"name":"城市网吧","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/312-1_7093289.jpg","id":"46","description":"追逐在高楼耸立的城市，同网吧的热情一起冲刺极速梦想，飞越在停车场的上空，寻找终点的方向。"},
+  {"name":"龙门新春","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/314-1_7194330.jpg","id":"49","description":"穿过高墙幽巷，在古街旧道极限追逐，转过山峰急弯，淌过湍流河水，感受鱼跃龙门的心情。"},
+  {"name":"彩虹风车岛","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/315-1_7352476.jpg","id":"51","description":"在金色的海滩上漂移，在吊桥之上、彩虹之下尽情飞越，和旋转的风车一起感受极速的自由。"},
+  {"name":"反向彩虹风车岛","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/316-1_7393545.jpg","id":"52","description":"越过陡峭的上坡，在彩虹下的吊桥上飞跃而过，漂移在金色的沙滩，感受彩虹风车岛的别样风景。"},
+  {"name":"龙腾灯海","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20180326/72bc5fcd882fa6f3277f2cd598bf70b0.jpg","id":"58","description":"层层梯田，蜿蜒的长城起伏在翠绿的群山，守卫相伴，时光流转孕育春的希望；烽火四起，雪雾弥漫。"},
+  {"name":"洛杉矶","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20180424/3e4c29865dfc79b82e97d822c95e59fc.jpg","id":"62","description":"金色沙滩，享阳光之旅，涟漪浪花点点；碧波椰林，游幅员辽阔，体验独具特色；万象风光，集风景秀丽。"},
+  {"name":"极地冰镇","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20180119/2e2c9ab84b38ff7a460a838b56399874.jpg","id":"47","description":"处于北极的一个小镇，完全被冰雪覆盖，雪是山川写下的诗，镇上房屋的一盏盏灯给人增添了一丝温暖。"},
+  {"name":"冰雪企鹅岛","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20180518/cd26c671dd9da3e8d9da0e0f00c7c34e.jpg","id":"63","description":"皑皑雪山下藏着冰雪童话世界，活泼憨萌的企鹅家族世代繁衍，街边随处可见精心雕琢过的可爱雪人。"},
+  {"name":"星星火车站","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20180518/aca4d61d0d493108a9eaa60df0b81d53.jpg","id":"64","description":"广袤极北，浩瀚冰雪，藏着孤独又神秘的交通枢纽站。有列披星戴月的专属火车会从这里启程。"},
+  {"name":"夜鸣沙都","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20180904/d50c503907b6a61c628ec75576fda1df.jpg","id":"76","description":"是岁月的尘沙从未遮掩的辉煌符号，是荒凉的大漠中绽放的璀璨奇迹，也是来自神秘东方的盛情夜宴。"},
+  {"name":"北海渔场","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20181011/5deba9ee39c6cdb963fbe695b824ac26.jpg","id":"78","description":"从小镇的林间小道疾驰而过，海风拂面，白鸽绕舞，是摇曳的树枝洒下时光最后的斑驳。"},
+  {"name":"桃源剑阁","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20181128/f71562e3cec53fa7eba0f6589bd43938.jpg","id":"81","description":"轻舞翠竹林，剑起叶落，泣一段仙侠情缘；月洒仙鹤桥，音回走廊，歌一曲仙侠离殇。"},
+  {"name":"故园归醉","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20190215/0717241e251e62fc92f0989d4e4cb016.jpg","id":"88","description":"雪山巍峨，朵朵雪花从空中飘落，静听雪落下的声音；霓虹闪烁，湖面结了厚厚的冰。"},
+  {"name":"TROY-熔炼车间","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20190717/ba140befc8cbfb8e81566e35398c46d1.jpg","id":"92","description":"黄沙弥漫，浓烟滚滚，冶炼的厂房在西部大戈壁不断熔炼着极速的奇迹。"},
+  {"name":"幻音城假日","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20190719/6844220a3e8f69037fb78d06717db541.jpg","id":"94","description":"随悦动的音符漂移在电音之路，感受动感与极速；同电音的列车疾驰在电音之城，感受绚烂与繁华。"},
+  {"name":"电音梦工厂","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20190719/4aa88cfabbc2db911a360c592d1cac53.jpg","id":"95","description":"霓虹，绚烂在流光的极速未来；悦动，跟随在音符的梦想节拍；音乐，漂移在喧嚣的赛场角落。"},
+  {"name":"飞跃神州","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20190924/990b2af494173bda90b5637bd0c02826.jpg","id":"98","description":"华夏大地，山河壮阔。这段飞驰之旅的起点，正是祖国的绿水青山。一条大河波浪宽，风吹稻花香两岸。"},
+  {"name":"320冒险岛","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20191121/3c206caccfd7099885fb5d1aaaef47a8.jpg","id":"99","description":"轻风习习，吹拂海岛的葱郁生机，在疾驰中感受清爽的惬意；暖阳缕缕，透洒林荫的层叠斑驳。"},
+  {"name":"科隆大教堂","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20200522/0fee282a897d905ee0aa8dc6d17d99a6.jpg","id":"115","description":"落日的余晖，轻洒在晚霞的温柔；行驶的船舶，轻划在流水的清澈；古典的教堂，述说着岁月的痕迹。"},
+  {"name":"星梦游乐园","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20200804/450743bcdd4138b1267d3dba5f747517.jpg","id":"116","description":"绚烂灯光，点亮游乐园喧嚣的璀璨，在漂移中体验热闹的梦幻；炫丽舞台，舞动游乐园夺目的闪耀。"},
+  {"name":"一路向黔","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20200921/1d8797d6c8e2b532846fc85832997609.jpg","id":"118","description":"祖国的西南大地山峰峻峭、风景秀丽，趁着秋高气爽的好天气，不妨到大好河山中激情赛车吧！"},
+  {"name":"炎光王城","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20201119/a30b99cec2934b251888508eff2a70ee.jpg","id":"129","description":"夕阳渐晚，皇宫被映衬得更加神秘和奢华。伫立在宫殿外的雕像，无声地守卫着皇宫的一切。"},
+  {"name":"阿尔法总部","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20210112/176dabe09472240e4f93ad7d437e7a07.jpg","id":"130","description":"这里阳光灿烂、花草繁茂；这里赛道蜿蜒、宽阔肆意，阿尔法的标志随处可见。"},
+  {"name":"极速列车","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20210312/16155462526477.jpg","id":"131","description":"晴空万里，温暖的春阳照耀着码头，远处的山峰青翠，近处的海水泛着层层涟漪。"},
+  {"name":"恋恋千阳","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20210514/16209864897603.jpg","id":"133","description":"紫藤花在轻风中摇曳，带来沁人心脾的花香。樱花漫漫，随风飘扬，花瓣随意地铺满蜿蜒的道路。"},
+  {"name":"决战！海滨之眼","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20210716/16264345394242.jpg","id":"136","description":"绚烂的烟火在七月的盛夏绽放，霓虹闪烁的海滨之城迎来亚洲杯的盛大开幕。"},
+  {"name":"云游天府","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20210916/16317718245894.jpg","id":"137","description":"秋风渐起，在梨园里感受川剧变脸和戏曲的蜀风雅韵。漂移在蜿蜒曲折的宽窄小巷里。"},
+  {"name":"雾山枫吟","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20211115/16369722834422.png","id":"139","description":"漫山红叶轻染寒霜，萧萧寒风凋零舞落，朦胧薄雾弥漫枫林。飞瀑跳跃荡起湖面层层涟漪。"},
+  {"name":"京华冬梦","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20220117/16424102735994.jpg","id":"141","description":"于剔透的冰湖之上，开启一段通往冰雪之旅的奇妙旅程。进入首钢园，昔日粗犷的炼钢炉也在冰雪的雕琢中。"},
+  {"name":"聆风镇","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20220324/16481193284537.png","id":"143","description":"时光穿梭，梦回老街，过往的记忆都浮现脑海，云雾笼罩着小镇，展翅腾飞的白鸽。"},
+  {"name":"天宫寻梦","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20220516/16526827904280.png","id":"145","description":"穿梭在宽阔的空间站，感受航天科技带来的震撼，乘载在充满未来感的运输器，体验航天科技带来的便捷。"},
+  {"name":"旧梦码头","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20221128/16696201532391.png","id":"147","description":"疾驰在天空阴暗的城市，科技的文明在逐渐分崩离析；漂移在瓦解边缘的街头。"},
+  {"name":"极星幻域","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20221128/16696202311468.png","id":"148","description":"猩红的圆月高悬，彼岸花迎风摇曳，神秘的雕像闪烁着诡谲的光。穿梭在幽长的隧道。"},
+  {"name":"黄河万里奔流","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20221128/16696203401441.png","id":"149","description":"从三江源出发，是黄河流域的起源，领略远处雪山的纯净圣洁，感受沉淀千年的文化。"},
+  {"name":"超弦基地","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20221123/16692120452738.png","id":"151","description":"由四大车厂联合建立的训练中心矗立在基地的中央，这里的一切似乎都体现着四大车厂的理念与追求。"},
+  {"name":"云梦泽","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20230111/16734281255561.png","id":"154","description":"微风轻拂，明月高悬，阵阵樱花飘来之处，是传说中美丽梦幻的云梦泽。"},
+  {"name":"熔炉角斗场","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20230328/16799959752695.png","id":"152","description":"熔炉角斗场——没有其它地方，比这里更能诠释特洛伊的信条。在角斗场布满龙晶的赛道上。"},
+  {"name":"燕子坞","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20230530/16854287905109.png","id":"155","description":"陈旧的火车站，沉淀着岁月的痕迹，在疾驰的风中触摸燕子坞过去的秘密。"},
+  {"name":"龙晶湖","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20230724/16901922962608.png","id":"157","description":"龙晶湖原本是流火王国古老传说中的由陨石形成的圣地，直到近期才被发掘开采。"},
+  {"name":"特洛伊环城","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20230724/16901923262794.png","id":"158","description":"华丽的龙晶构筑起了特洛伊城区的骨架，也象征着这座城市的荣耀。"},
+  {"name":"一梦青花","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20230919/16951275178344.png","id":"160","description":"精美的青瓷贴于赛道之上，喧嚣的引擎声与清脆的瓷音奏响中华古典的篇章。"},
+  {"name":"绝色江西","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20230919/16951275641585.png","id":"161","description":"穿梭于南昌的古镇，在夕阳的醉晚里感受清风徐来。漂移于热闹的长街小巷。"},
+  {"name":"伊甸掠影","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20240613/17182640932446.png","id":"162","description":"极星幻域基于玥的记忆所构建出的伊甸总部的幻景，隐藏于巨大植被花园中的邪恶气息却丝毫未减。"},
+  {"name":"雪地嘉年华","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20231221/17031737598905.png","id":"167","description":"甜甜的彩虹点缀了被银霜覆盖的树叶，中央赛车场彩色的雨，那是对勇敢者最浪漫的赞美。"},
+  {"name":"雾山五行","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20240725/17218378244676.png","id":"171","description":"雾山，是所有放山之人梦寐以求的圣地。五行之力，生生不息，流转不息。"},
+  {"name":"千年丝路","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20240923/17271049847646.png","id":"175","description":"沙丘温柔地起伏，仿佛是大地的呼吸。赛车在这片金色的海洋中划过，留下现代与古老交织的痕迹。"},
+  {"name":"时光纪念馆","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20250113/17367803229643.png","id":"177","description":"欢迎来到时光纪念馆，从春日的花海穿梭至夏日的海滨，再到秋日的枫林与冬日的雪景。"},
+  {"name":"罗马竞技场","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20250325/17428931803748.png","id":"186","description":"仿佛飞驰过千年时光，引擎轰鸣在罗马竞技场，带我们回到了那个角斗士挥舞利剑的时代。"},
+  {"name":"浪漫海滨","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20250721/17530826076890.png","id":"188","description":"棕榈树影将阳光揉碎，化作柏油路上流淌的熔金，顺着弯道蜿蜒至摇曳花田。"},
+  {"name":"踏雪寻春","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20260206/17703127411983.png","id":"205","description":"冰棱垂崖，雪覆苍松，两侧崖壁上，古老的木构城寨依山而起，石阶旁火盆跃动，灯笼轻摇。"},
+  {"name":"兰舟听雪","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20260206/17703127204768.png","id":"170","description":"小桥流水裹银装，红梅朵朵绽放。雪落枝头，烟火升空，请听轻舟雪落。"},
+  {"name":"猫梦浮屋","star":"3","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20260527/17798641563826.png","id":"178","description":"你醒喵？刚刚你好像做噩梦了喵，念叨着什么考试、工作的，但我们只是小猫咪喵！"},
+  {"name":"秋之物语","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/41-1_6331800.jpg","id":"5","description":"蓝天白云下的你追我赶，海岸线边上的极限漂移，吹拂秋日沁爽的海风，和旋转的风车一起领略秋的风采。"},
+  {"name":"侏罗纪公园","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/313-1_7141823.jpg","id":"48","description":"穿过长颈龙组成的拱桥，踏上布满龙骨的熔浆炼路，和翼龙一起穿梭时光，体验一次世纪探险。"},
+  {"name":"1号公路","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20180119/e0cc3ae02b78652afd82e3ced746d9cb.jpg","id":"57","description":"岩壁为卷，风沙如笔，刻画摄人心魄；风光似画，茂密绿林，点染幽静殊美；陡峭高耸，碧波万顷。"},
+  {"name":"长城","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20180326/26725f7fd2607c8b013229ba17ae58a2.jpg","id":"60","description":"层层梯田，蜿蜒的长城起伏在翠绿的群山，守卫相伴，时光流转孕育春的希望；烽火四起，雪雾弥漫。"},
+  {"name":"西湖","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20180420/7c59a15339da8e692d3c0739d48b1ab0.jpg","id":"61","description":"烟雨蒙蒙，小亭清荷迷离了圈点；柔云连连，春风十里拂动了思念；断桥湖畔，水光潋滟梦醒了眷恋。"},
+  {"name":"人鱼岛探险","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20180720/6cff00b6ec8eb0e43cd46a454a636996.jpg","id":"72","description":"悠扬婉转的歌声唤醒沉睡的记忆，人鱼的传说讲述着童话的唯美，海盗章鱼占领的破旧之船。"},
+  {"name":"TROY-零号试验场","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20190717/2612ddebdc448400bfaf7f43874cc3a3.jpg","id":"93","description":"嚣声四起，智能机械臂挥舞打造百变赛车；全息投影，高科技屏展现时尚车展；电流闪动。"},
+  {"name":"新天鹅堡","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20200522/7b8484ff56c3520a4154938bff9c810f.jpg","id":"114","description":"凉爽清风，疾驰在广袤的林海；云卷云舒，漂移在宁静的小镇；天鹅嬉戏，追逐在清澈的湖泊。"},
+  {"name":"花落夏海","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20200804/ea86fc91ebb86ab04541c77fa7cc187f.jpg","id":"117","description":"花吻，是云下摇曳的轻语，斑驳的光影漂移在那印照的轨迹；落叶，是夕阳遗留的余晖。"},
+  {"name":"千户苗寨","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20200921/52407c613a4f000c9b36f7aff3f3f70c.jpg","id":"119","description":"层峦迭起的大山之中，千户苗寨鳞次栉比、错落在山水之间。从赛道起点开始，浓浓的民族风就扑面而来。"},
+  {"name":"疾风机场","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20210312/16155462846293.jpg","id":"132","description":"蔚蓝的天空在白云的衬托下显得格外清爽，轻风的吹动，让椰树摇曳生姿。"},
+  {"name":"决战！雪山之巅","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20210716/16264345831445.jpg","id":"135","description":"宁静的雪山小镇，白雪皑皑，高大的松柏被积雪覆盖。凛冽的寒风在雪山的环绕下，无情的呼啸。"},
+  {"name":"梦回古蜀","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20210916/16317718525355.jpg","id":"138","description":"穿梭在三星堆博物馆，神秘的三星堆文化映入眼帘，森严的青铜人守卫着穿越古今的大门。"},
+  {"name":"极速航天城","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20220516/16527107454146.png","id":"146","description":"在航天城内疾驰，感受火箭发射基地的壮观，在垂直组装厂内穿梭，航天科技的飞速发展。"},
+  {"name":"神都千古恒照","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20221128/16696204097533.png","id":"150","description":"华灯初上，洛阳的夜沉醉在牡丹盛开的花香之中，繁华的街道与古典建筑的融合，交织出古今千年的中华之美。"},
+  {"name":"绿野逐风","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20230530/16854288371272.png","id":"156","description":"清风暖阳，疾驰在隐入山中的梯田边上，在缭绕的云烟里穿梭。绿叶芭蕉，漂移在古镇的路上。"},
+  {"name":"流觞曲水","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20231221/17031738308574.png","id":"165","description":"跟随衔着明灯的白鹤，在世外桃源悠闲地漂移。古老神秘的村落在云烟中若隐若现。"},
+  {"name":"端午竞渡","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20240526/17167369447019.png","id":"166","description":"仲夏登高，顺阳在上，一叶香草，一岁端阳。当圆滚滚的粽子精灵出现的那一刻，我也曾怀疑过。"},
+  {"name":"泰坦之巅","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20241126/17326363972765.png","id":"173","description":"位于新11城雷诺城区附近的海岛上，是雷诺车厂钢铁精神的象征。蜿蜒崎岖的山路和特异的气候环境。"},
+  {"name":"夜游潇湘","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20250919/17582125121443.png","id":"187","description":"暮色漫过潇湘大地，千年古迹渐次亮起暖光。乘风驶过雕梁画栋的岳阳楼，掠过凤凰古城的青石板巷。"},
+  {"name":"云涌天门","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20250919/17582128007740.png","id":"184","description":"云雾漫过青山之巅，飞鸟在天际划出弧线。穿梭于叠翠山间，任山风裹着草木清香拂面。"},
+  {"name":"心渊","star":"4","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20251118/17634584167512.png","id":"190","description":"穿过阿尔法连接之门，便坠入与车手思绪共生的心渊幻境。初始是光影朦胧的表层水域。"},
+  {"name":"西部矿山","star":"5","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/51-1_6054573.jpg","id":"28","description":"引擎的轰鸣同火车一起喧嚣，在铁轨上疾驰追逐，在隧道里极限漂移，感受西部风情的热情无畏。"},
+  {"name":"秋名山","star":"5","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/52-1_6112948.jpg","id":"37","description":"崎岖的山路描绘最唯美的极速风光，曲折的弯道体现最惊险的激情体验，速度之间的较量，同你狂飙。"},
+  {"name":"霍比特之旅","star":"5","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/53-1_6190579.jpg","id":"41","description":"青葱草木下的漂移，引擎声在密道内回响，映照在长湖里的影子，体验一段奇幻的霍比特之旅！"},
+  {"name":"亚特兰蒂斯","star":"5","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/54-1_6237822.jpg","id":"55","description":"潜入无垠的海域，和鱼群一起体验极速漂移，在遗忘的古迹里尽情穿梭，亚特兰蒂斯为你带来惊险体验。"},
+  {"name":"反向亚特兰蒂斯","star":"5","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/55-1_6292730.jpg","id":"56","description":"摇曳的海藻是漂移的方向，极速驶过紧窄的隧道，潜入神秘的海底世界，和鱼儿一起冲刺徜徉。"},
+  {"name":"莫高窟","star":"5","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20180904/8d2643b03cc7ad6177cc6306eb68cd84.jpg","id":"75","description":"穿越荒芜的沙漠，无数的旅人沿着通幽曲径探寻而来，只为一睹莫高窟的珍奇与辉煌。"},
+  {"name":"沁园春","star":"5","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20190215/4a647267d316c9f4c84d9a54e0756ac2.jpg","id":"89","description":"岭北飘雪，岭南落花。山峦被厚厚的冰雪覆盖，洞窟被蓝色的冰锥铺满，这里好似依旧是冰冷的冬天。"},
+  {"name":"天空之城","star":"5","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20200326/ac8daaf68e573b1be4e8c2e4435dea37.jpg","id":"112","description":"绝崖山壁，建立空中城堡；潺缓山泉，倾泻云中盛景；缥缈云雾，缭绕山泉幽静；青鸟脆鸣，唤醒万物生灵。"},
+  {"name":"老街工地","star":"5","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20220324/16481193759103.png","id":"144","description":"老街工地，一切仿佛时间静止；未曾修建完成的工地仿佛倾诉着过往的故事。"},
+  {"name":"赤城红叶","star":"5","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20230111/16734281049495.png","id":"153","description":"海阔天空，白云轻摇，清澈的湖泊映射秋的多姿多彩，缤纷的枫叶随风旋舞，漂移的轨迹绘画秋的唯美。"},
+  {"name":"雪境裂渊","star":"5","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20240326/17114620706464.png","id":"163","description":"在北境连绵的雪山深处的洞穴里隐藏着一座废弃的雷诺实验室，从寒风呼啸的哨站出发。"},
+  {"name":"火星基地","star":"5","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20250325/17428929648428.png","id":"185","description":"狂暴的风沙是火星的呼吸，每一粒沙砾都镌刻着亿万年难解的秘密。夜晚的极寒，稀薄的氧气。"},
+  {"name":"美洲大峡谷","star":"6","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20171221/61-1_6013744.jpg","id":"36","description":"越过红沙峭壁，感受峡谷蜿蜒崎岖；在空中走廊漂移，俯瞰大自然的鬼斧神工；穿梭丛林秘境，挑战极速心跳。"},
+  {"name":"苏格兰场","star":"6","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20211203/16384970376998.png","id":"140","description":"清澈无垠的蓝天，软萌的羊群在春天柔软青绿的草地上悠然自得。蝴蝶翩飞花丛，潺潺流瀑下氤氲的水雾折射出夏日多彩的阳光。"},
+  {"name":"极速空港","star":"7","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images//image/20190108/de0b7fd83a94fa37d8a30775374046b9.jpg","id":"82","description":"疾驰在流星飞逝的瞬间，太空城市中用全息投影记录永恒，穿梭在群星璀璨的浩瀚，在极速空港感受全新科技的魅力。"},
+  {"name":"山海画境","star":"7","image":"https://game.gtimg.cn/images/speedm/zlkdatasys/images/image/20250113/17367801897098.png","id":"174","description":"冰雪寒梅间银装素裹，青山叠翠处，碧水潺潺。山海壮阔，白蛇引路，驶入神话之境，探寻仙宫奥秘。"}
+];
+
+let tracks = [];
+
+function init() {
+  tracks = trackData.map(t => ({...t, disabled: false, starText: t.star + '星'}));
+  updateCounts();
+  renderTracks();
+}
+
+function updateCounts() {
+  const available = tracks.filter(t => !t.disabled);
+  document.getElementById('availableCount').textContent = available.length;
+  document.getElementById('totalCount').textContent = tracks.length;
+}
+
+function renderTracks() {
+  const grid = document.getElementById('trackGrid');
+  grid.innerHTML = tracks.map(t => `
+    <div class="track-item ${t.disabled ? 'disabled' : ''}" onclick="toggleDisable('${t.id}')">
+      <img class="track-img" src="${t.image}" alt="${t.name}" loading="lazy">
+      <div class="track-name">${t.name}</div>
+      <div class="track-stars">${t.starText}</div>
+    </div>
+  `).join('');
+}
+
+function toggleDisable(id) {
+  const t = tracks.find(x => x.id === id);
+  if (t) {
+    t.disabled = !t.disabled;
+    updateCounts();
+    renderTracks();
+  }
+}
+
+function enableAll() {
+  tracks.forEach(t => t.disabled = false);
+  updateCounts();
+  renderTracks();
+}
+
+function disableAll() {
+  const allDisabled = tracks.every(t => t.disabled);
+  tracks.forEach(t => t.disabled = !allDisabled);
+  updateCounts();
+  renderTracks();
+}
+
+function disableByStar(star) {
+  const starTracks = tracks.filter(t => parseInt(t.star) === star);
+  const allDisabled = starTracks.every(t => t.disabled);
+  tracks.forEach(t => {
+    if (parseInt(t.star) === star) t.disabled = !allDisabled;
+  });
+  updateCounts();
+  renderTracks();
+}
+
+function startRoll() {
+  const available = tracks.filter(t => !t.disabled);
+  if (available.length === 0) {
+    alert('没有可选赛道');
+    return;
+  }
+  const pick = available[Math.floor(Math.random() * available.length)];
+  document.getElementById('resultImage').src = pick.image;
+  document.getElementById('resultName').textContent = pick.name;
+  document.getElementById('resultStars').textContent = pick.starText;
+  document.getElementById('resultDesc').textContent = pick.description;
+  document.getElementById('resultSection').classList.remove('hidden');
+  document.getElementById('resultSection').scrollIntoView({behavior: 'smooth'});
+}
+
+init();
+</script>
+
+</body>
+</html>
